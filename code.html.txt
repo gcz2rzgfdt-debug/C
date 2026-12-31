@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>나만의 영어 단어장</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <h1>나만의 영어 단어장</h1>
+        <p class="subtitle">단어 관리 · 메모 · 객관식 시험</p>
+      </div>
+      <nav class="nav-tabs" aria-label="주요 메뉴">
+        <button type="button" class="nav-btn active" data-view="list">단어 목록</button>
+        <button type="button" class="nav-btn" data-view="add">단어 추가</button>
+        <button type="button" class="nav-btn" data-view="quiz">단어 시험</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- 1. 단어 목록 화면 -->
+    <section id="view-list" class="view active" aria-label="단어 목록">
+      <div class="toolbar">
+        <div class="search-wrap">
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="영어 단어 또는 한글 뜻으로 검색..."
+            autocomplete="off"
+          />
+          <button type="button" id="clearSearchBtn" class="btn btn-ghost" aria-label="검색어 지우기">지우기</button>
+        </div>
+        <div class="stats-text" id="wordCountText">총 0개 단어</div>
+      </div>
+
+      <div class="list-header-row">
+        <span>영어 단어</span>
+        <span>한글 뜻</span>
+        <span>관리</span>
+      </div>
+      <ul id="wordList" class="word-list"></ul>
+      <div id="emptyListState" class="empty-state hidden">
+        등록된 단어가 없거나 검색 결과가 없습니다.
+      </div>
+    </section>
+
+    <!-- 2. 단어 추가 화면 -->
+    <section id="view-add" class="view" aria-label="단어 추가">
+      <div class="card form-card">
+        <h2>새 단어 추가</h2>
+        <p class="helper-text">영어 단어와 한글 뜻을 모두 입력해야 등록됩니다. 중복 단어는 자동 안내됩니다.</p>
+        <form id="addWordForm" novalidate>
+          <div class="form-group">
+            <label for="englishInput">영어 단어</label>
+            <input
+              type="text"
+              id="englishInput"
+              placeholder="예: autonomy"
+              required
+              autocomplete="off"
+            />
+          </div>
+          <div class="form-group">
+            <label for="meaningInput">한글 뜻</label>
+            <input
+              type="text"
+              id="meaningInput"
+              placeholder="예: 자율성"
+              required
+              autocomplete="off"
+            />
+          </div>
+          <div class="form-group">
+            <label for="initialNoteInput">초기 메모 (선택)</label>
+            <textarea
+              id="initialNoteInput"
+              rows="4"
+              placeholder="품사별 의미, 문맥 차이, 파생어, 숙어, 예문 등을 자유롭게 적어보세요."
+            ></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">단어장에 추가</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3. 단어 시험 화면 -->
+    <section id="view-quiz" class="view" aria-label="단어 시험">
+      <!-- 시험 범위 선택 -->
+      <div id="quizSetup" class="card">
+        <div class="quiz-setup-header">
+          <div>
+            <h2>시험 범위 선택</h2>
+            <p class="helper-text">시험에 출제할 단어를 체크하세요. (최소 1개 이상 선택)</p>
+          </div>
+          <div class="selected-badge" id="selectedCountText">선택됨: 0개</div>
+        </div>
+
+        <div class="quiz-controls">
+          <button type="button" id="selectAllBtn" class="btn btn-secondary">전체 선택</button>
+          <button type="button" id="deselectAllBtn" class="btn btn-secondary">전체 해제</button>
+          <button type="button" id="startQuizBtn" class="btn btn-primary" disabled>시험 시작</button>
+        </div>
+
+        <ul id="quizScopeList" class="quiz-scope-list"></ul>
+      </div>
+
+      <!-- 시험 진행 -->
+      <div id="quizActive" class="card hidden">
+        <div class="quiz-progress-bar">
+          <span id="quizProgressText">문제 1 / 1</span>
+          <button type="button" id="abortQuizBtn" class="btn btn-ghost">범위 선택으로 돌아가기</button>
+        </div>
+
+        <div class="quiz-question-box">
+          <p class="quiz-label">다음 단어의 알맞은 한글 뜻을 고르세요.</p>
+          <h2 id="quizWordText" class="quiz-word">word</h2>
+        </div>
+
+        <div id="quizOptions" class="quiz-options" role="radiogroup" aria-label="객관식 선지"></div>
+
+        <div class="quiz-actions">
+          <button type="button" id="checkAnswerBtn" class="btn btn-primary" disabled>정답 확인</button>
+          <button type="button" id="nextQuestionBtn" class="btn btn-primary hidden">다음 문제</button>
+        </div>
+
+        <div id="quizFeedback" class="quiz-feedback hidden">
+          <div id="feedbackBanner" class="feedback-banner"></div>
+          <div class="feedback-note-box">
+            <h3>저장된 단어 메모</h3>
+            <p id="feedbackNoteContent" class="note-content"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 시험 결과 -->
+      <div id="quizResult" class="card hidden">
+        <h2>시험 결과</h2>
+        <div class="result-grid">
+          <div class="result-item">
+            <span class="result-label">총 문제 수</span>
+            <strong id="resultTotal" class="result-value">0</strong>
+          </div>
+          <div class="result-item correct">
+            <span class="result-label">정답 수</span>
+            <strong id="resultCorrect" class="result-value">0</strong>
+          </div>
+          <div class="result-item wrong">
+            <span class="result-label">오답 수</span>
+            <strong id="resultWrong" class="result-value">0</strong>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" id="retryQuizBtn" class="btn btn-primary">다시 시험 보기</button>
+          <button type="button" id="backToScopeBtn" class="btn btn-secondary">범위 다시 선택</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 단어 상세 / 메모 모달 -->
+  <div id="noteModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalWordTitle">
+    <div class="modal-backdrop" data-close-modal="true"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalWordTitle" class="modal-title"></h2>
+          <p id="modalWordMeaning" class="modal-meaning"></p>
+        </div>
+        <button type="button" id="closeModalBtn" class="icon-btn" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <label for="modalNoteTextarea" class="note-label">단어 메모 (품사별 의미, 문맥 차이, 파생어, 숙어, 예문)</label>
+        <textarea
+          id="modalNoteTextarea"
+          rows="8"
+          placeholder="이 단어에 대한 메모를 작성하세요..."
+        ></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="saveNoteBtn" class="btn btn-primary">메모 저장</button>
+        <button type="button" id="cancelNoteBtn" class="btn btn-secondary">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 삭제 확인 모달 -->
+  <div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-backdrop" data-close-confirm="true"></div>
+    <div class="modal-card confirm-card">
+      <h2 id="confirmTitle" class="modal-title">단어 삭제</h2>
+      <p id="confirmMessage" class="confirm-message"></p>
+      <div class="modal-footer">
+        <button type="button" id="confirmDeleteBtn" class="btn btn-danger">삭제</button>
+        <button type="button" id="cancelDeleteBtn" class="btn btn-secondary">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
